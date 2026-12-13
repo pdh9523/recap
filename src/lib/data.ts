@@ -29,3 +29,9 @@ export async function getSlides(recapId: string): Promise<Slide[]> {
     return parsed.success ? [{ id: row.id, position: row.position, content: parsed.data, notes: row.notes }] : [];
   });
 }
+
+export async function getRecapTitle(recapId: string): Promise<string> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("recaps").select("title").eq("id", recapId).maybeSingle();
+  return data?.title ?? "";
+}

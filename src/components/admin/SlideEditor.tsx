@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/browser";
 import { resizeImage } from "@/lib/resize-image";
 import type { Slide, SlideContent } from "@/lib/schemas/slide";
 import { SlideView } from "@/components/slides/SlideView";
+import { SlideStage } from "@/components/slides/SlideStage";
 
 const TYPE_LABEL = { title: "제목", text: "텍스트", image: "이미지", stat: "통계" } as const;
 const input = "w-full rounded-lg bg-zinc-900 px-3 py-2.5 text-sm outline-none ring-1 ring-zinc-800 focus:ring-zinc-500";
@@ -54,9 +55,9 @@ export function SlideEditor({ recapId, slide, index, total }: { recapId: string;
       </header>
 
       {/* 미리보기: 뷰어와 같은 렌더러 */}
-      <div className="aspect-[9/14] overflow-hidden rounded-xl bg-background ring-1 ring-zinc-800">
+      <SlideStage index={index} className="aspect-[9/14] overflow-hidden rounded-xl ring-1 ring-zinc-800">
         <SlideView content={content} />
-      </div>
+      </SlideStage>
 
       <div className="flex flex-col gap-2">
         {content.type === "title" && (

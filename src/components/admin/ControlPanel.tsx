@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/browser";
 import type { Command, SessionState, SessionStatus } from "@/lib/schemas/session";
 import type { Slide } from "@/lib/schemas/slide";
 import { SlideView } from "@/components/slides/SlideView";
+import { SlideStage } from "@/components/slides/SlideStage";
 
 const STATUS_LABEL: Record<SessionStatus, string> = { waiting: "대기 중", live: "상영 중", paused: "일시정지", ended: "종료" };
 
@@ -88,7 +89,9 @@ export function ControlPanel({ initial, slides }: { initial: SessionState; slide
         <span className="text-zinc-400">접속 {viewers}명 · {STATUS_LABEL[session.status]}</span>
       </header>
 
-      <div className="aspect-[9/14] overflow-hidden rounded-2xl bg-background ring-1 ring-zinc-800">{current && <SlideView content={current.content} />}</div>
+      <SlideStage index={idx} className="aspect-[9/14] overflow-hidden rounded-2xl ring-1 ring-zinc-800">
+        {current && <SlideView content={current.content} />}
+      </SlideStage>
       <p className="text-center text-sm tabular-nums text-zinc-500">{idx + 1} / {slides.length}</p>
 
       <div className="grid grid-cols-2 gap-2">
