@@ -101,7 +101,7 @@ export function Viewer({ initialSession, slides, title }: { initialSession: Sess
           <span key={s.id} className="h-[3px] flex-1 rounded-full transition-colors duration-500" style={{ backgroundColor: i <= index ? ACCENT : "rgba(245,239,230,0.22)" }} />
         ))}
       </div>
-      <div key={slide?.id} className="min-h-0 flex-1 animate-[fade_450ms_ease-out]">
+      <div key={slide?.id} className="flex min-h-0 flex-1 flex-col animate-[fade_450ms_ease-out]">
         {slide && <SlideView content={slide.content} />}
       </div>
       {session.status === "paused" && (

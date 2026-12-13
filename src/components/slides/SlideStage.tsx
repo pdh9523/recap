@@ -5,7 +5,7 @@ export function SlideStage({ index, className = "", children }: { index: number;
   const bg = slideColor(index);
   return (
     <div
-      className={`transition-colors duration-500 ${className}`}
+      className={`flex flex-col transition-colors duration-500 ${className}`}
       style={{ backgroundColor: bg, backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.18))", color: INK }}
     >
       {children}

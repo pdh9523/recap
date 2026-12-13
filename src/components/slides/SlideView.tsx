@@ -13,7 +13,7 @@ export function SlideView({ content }: { content: SlideContent }) {
   switch (content.type) {
     case "title":
       return (
-        <div className="flex h-full flex-col justify-center gap-5 px-9">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-5 px-9">
           <span className="h-1 w-12 rounded-full" style={{ backgroundColor: ACCENT }} />
           <h1 className="text-[2.75rem] font-black leading-[1.15] tracking-tight text-balance break-keep">{content.title}</h1>
           {content.subtitle && (
@@ -25,7 +25,7 @@ export function SlideView({ content }: { content: SlideContent }) {
       );
     case "text":
       return (
-        <div className="flex h-full flex-col justify-center gap-5 px-9">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-5 px-9">
           {content.heading && (
             <h2 className="text-3xl font-extrabold leading-snug tracking-tight break-keep" style={{ color: ACCENT }}>
               {content.heading}
@@ -36,7 +36,7 @@ export function SlideView({ content }: { content: SlideContent }) {
       );
     case "image":
       return (
-        <div className="flex h-full flex-col items-center justify-center gap-4 px-5">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-5">
           {content.path && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={imageUrl(content.path)} alt={content.caption ?? ""} className="max-h-[75%] w-full rounded-2xl object-contain shadow-2xl shadow-black/40" />
@@ -54,7 +54,7 @@ export function SlideView({ content }: { content: SlideContent }) {
       const unit = time ? "" : content.unit;
       const max = Math.max(...content.items.map((i) => i.value), 1);
       return (
-        <div className="flex h-full flex-col justify-center gap-6 px-8">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 px-8">
           <div className="flex flex-col gap-2">
             <p className="text-lg font-medium break-keep" style={{ color: INK_MUTED }}>
               {content.label}
@@ -94,7 +94,7 @@ export function SlideView({ content }: { content: SlideContent }) {
     }
     case "stat":
       return (
-        <div className="flex h-full flex-col justify-center gap-3 px-9">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-3 px-9">
           <p className="text-lg font-medium break-keep" style={{ color: INK_MUTED }}>
             {content.label}
           </p>
