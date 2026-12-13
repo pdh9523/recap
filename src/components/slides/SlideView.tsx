@@ -47,6 +47,46 @@ export function SlideView({ content }: { content: SlideContent }) {
           )}
         </div>
       );
+    case "ranking": {
+      const fmt = (n: number) => n.toLocaleString("ko-KR");
+      const max = Math.max(...content.items.map((i) => i.value), 1);
+      return (
+        <div className="flex h-full flex-col justify-center gap-6 px-8">
+          <div className="flex flex-col gap-2">
+            <p className="text-lg font-medium break-keep" style={{ color: INK_MUTED }}>
+              {content.label}
+            </p>
+            {content.total !== undefined && (
+              <p className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[3.75rem] font-black tracking-tight tabular-nums" style={{ color: ACCENT }}>
+                  {fmt(content.total)}
+                </span>
+                <span className="text-2xl font-bold">{content.unit}</span>
+              </p>
+            )}
+          </div>
+          <ol className="flex flex-col gap-4">
+            {content.items.map((item, i) => (
+              <li key={i} className="flex flex-col gap-1.5">
+                <div className="flex items-baseline gap-3">
+                  <span className={`w-7 shrink-0 font-black tabular-nums ${i === 0 ? "text-3xl" : "text-xl"}`} style={{ color: i === 0 ? ACCENT : INK_MUTED }}>
+                    {i + 1}
+                  </span>
+                  <span className={`min-w-0 flex-1 truncate break-keep ${i === 0 ? "text-xl font-extrabold" : "text-lg font-semibold"}`}>{item.name}</span>
+                  <span className="shrink-0 tabular-nums text-base" style={{ color: i === 0 ? ACCENT : INK_MUTED }}>
+                    {fmt(item.value)}
+                    {content.unit}
+                  </span>
+                </div>
+                <div className="ml-10 h-1.5 overflow-hidden rounded-full bg-black/25">
+                  <div className="h-full rounded-full" style={{ width: `${(item.value / max) * 100}%`, backgroundColor: i === 0 ? ACCENT : "rgba(245,239,230,0.55)" }} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    }
     case "stat":
       return (
         <div className="flex h-full flex-col justify-center gap-3 px-9">

@@ -9,6 +9,13 @@ export const slideContentSchema = z.discriminatedUnion("type", [
     caption: z.string().optional(),
   }),
   z.object({
+    type: z.literal("ranking"),
+    label: z.string(), // 예: "가장 많이 들은 곡"
+    total: z.number().nonnegative().optional(), // 총합 (선택)
+    unit: z.string().default("개"),
+    items: z.array(z.object({ name: z.string(), value: z.number().nonnegative() })).min(1).max(10),
+  }),
+  z.object({
     type: z.literal("stat"),
     label: z.string(),
     value: z.string(),

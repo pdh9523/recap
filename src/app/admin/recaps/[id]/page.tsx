@@ -32,10 +32,10 @@ export default async function RecapEditor({ params }: PageProps<"/admin/recaps/[
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {(["title", "text", "image", "stat"] as const).map((t) => (
-          <form key={t} action={addSlide.bind(null, id, t)}>
+        {(["title", "text", "image", "stat", "ranking"] as const).map((t) => (
+          <form key={t} action={addSlide.bind(null, id, t)} className={t === "ranking" ? "col-span-2" : ""}>
             <button className="w-full rounded-lg bg-zinc-900 py-3 text-sm ring-1 ring-zinc-800 active:bg-zinc-800">
-              + {{ title: "제목", text: "텍스트", image: "이미지", stat: "통계" }[t]}
+              + {{ title: "제목", text: "텍스트", image: "이미지", stat: "통계", ranking: "랭킹" }[t]}
             </button>
           </form>
         ))}

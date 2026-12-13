@@ -16,6 +16,19 @@ const DEFAULTS: Record<SlideType, SlideContent> = {
   title: { type: "title", title: "새 제목", subtitle: "" },
   text: { type: "text", heading: "", body: "내용을 입력하세요" },
   image: { type: "image", path: "", caption: "" },
+  ranking: {
+    type: "ranking",
+    label: "랭킹 제목",
+    total: 1000,
+    unit: "개",
+    items: [
+      { name: "1위 항목", value: 300 },
+      { name: "2위 항목", value: 250 },
+      { name: "3위 항목", value: 200 },
+      { name: "4위 항목", value: 150 },
+      { name: "5위 항목", value: 100 },
+    ],
+  },
   stat: { type: "stat", label: "항목", value: "0", description: "" },
 };
 

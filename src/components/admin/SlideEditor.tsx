@@ -8,7 +8,7 @@ import type { Slide, SlideContent } from "@/lib/schemas/slide";
 import { SlideView } from "@/components/slides/SlideView";
 import { SlideStage } from "@/components/slides/SlideStage";
 
-const TYPE_LABEL = { title: "제목", text: "텍스트", image: "이미지", stat: "통계" } as const;
+const TYPE_LABEL = { title: "제목", text: "텍스트", image: "이미지", stat: "통계", ranking: "랭킹" } as const;
 const input = "w-full rounded-lg bg-zinc-900 px-3 py-2.5 text-sm outline-none ring-1 ring-zinc-800 focus:ring-zinc-500";
 
 export function SlideEditor({ recapId, slide, index, total }: { recapId: string; slide: Slide; index: number; total: number }) {
@@ -88,6 +88,58 @@ export function SlideEditor({ recapId, slide, index, total }: { recapId: string;
               />
             </label>
             <input className={input} value={content.caption ?? ""} onChange={(e) => set({ caption: e.target.value })} placeholder="캡션" />
+          </>
+        )}
+        {content.type === "ranking" && (
+          <>
+            <input className={input} value={content.label} onChange={(e) => set({ label: e.target.value })} placeholder="제목 (예: 가장 많이 들은 곡)" />
+            <div className="flex gap-2">
+              <input
+                className={input}
+                inputMode="numeric"
+                value={content.total ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/[^\d]/g, "");
+                  setContent({ ...content, total: v === "" ? undefined : Number(v) });
+                }}
+                placeholder="총합 (비우면 숨김)"
+              />
+              <input className={`${input} w-20 shrink-0`} value={content.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="단위" />
+            </div>
+            {content.items.map((item, i) => {
+              const update = (patch: Partial<typeof item>) =>
+                setContent({ ...content, items: content.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) });
+              return (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="w-5 shrink-0 text-center text-sm text-zinc-500">{i + 1}</span>
+                  <input className={input} value={item.name} onChange={(e) => update({ name: e.target.value })} placeholder="이름" />
+                  <input
+                    className={`${input} w-24 shrink-0`}
+                    inputMode="numeric"
+                    value={item.value}
+                    onChange={(e) => update({ value: Number(e.target.value.replace(/[^\d]/g, "")) })}
+                    placeholder="값"
+                  />
+                  <button
+                    type="button"
+                    disabled={content.items.length <= 1}
+                    onClick={() => setContent({ ...content, items: content.items.filter((_, k) => k !== i) })}
+                    className="shrink-0 px-1 text-zinc-500 disabled:opacity-30"
+                    aria-label={`${i + 1}위 삭제`}
+                  >
+                    ✕
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              disabled={content.items.length >= 10}
+              onClick={() => setContent({ ...content, items: [...content.items, { name: "", value: 0 }] })}
+              className="rounded-lg py-2 text-sm text-zinc-400 ring-1 ring-zinc-800 disabled:opacity-30"
+            >
+              + 항목 추가
+            </button>
           </>
         )}
         {content.type === "stat" && (
