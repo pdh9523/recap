@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+export const slideContentSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("title"), title: z.string(), subtitle: z.string().optional() }),
+  z.object({ type: z.literal("text"), heading: z.string().optional(), body: z.string() }),
+  z.object({
+    type: z.literal("image"),
+    path: z.string(), // Storage 버킷 내 경로
+    caption: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("stat"),
+    label: z.string(),
+    value: z.string(),
+    description: z.string().optional(),
+  }),
+]);
+
+export type SlideContent = z.infer<typeof slideContentSchema>;
+export type SlideType = SlideContent["type"];
+
+/** DB 행 → 렌더 가능한 슬라이드 */
+export type Slide = { id: string; position: number; content: SlideContent; notes: string };
