@@ -65,10 +65,10 @@ export async function addSlide(recapId: string, type: SlideType) {
   revalidatePath(`/admin/recaps/${recapId}`);
 }
 
-export async function updateSlide(id: string, recapId: string, content: SlideContent) {
+export async function updateSlide(id: string, recapId: string, content: SlideContent, notes: string) {
   const db = await requireAdmin();
   const parsed = slideContentSchema.parse(content);
-  const { error } = await db.from("slides").update({ type: parsed.type, content: parsed }).eq("id", id);
+  const { error } = await db.from("slides").update({ type: parsed.type, content: parsed, notes: notes.slice(0, 5000) }).eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath(`/admin/recaps/${recapId}`);
 }

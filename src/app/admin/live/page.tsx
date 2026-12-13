@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getSlides } from "@/lib/data";
+import { getSlidesWithNotes } from "@/lib/data";
 import type { SessionState } from "@/lib/schemas/session";
 import { ControlPanel } from "@/components/admin/ControlPanel";
 
@@ -23,6 +23,6 @@ export default async function LivePage() {
     );
   }
   const session = data as SessionState;
-  const slides = await getSlides(session.recap_id);
+  const slides = await getSlidesWithNotes(session.recap_id);
   return <ControlPanel key={session.id} initial={session} slides={slides} />;
 }

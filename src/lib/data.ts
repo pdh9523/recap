@@ -17,16 +17,23 @@ export async function getActiveSession(): Promise<SessionState | null> {
   return (data as SessionState | null) ?? null;
 }
 
+/** 뷰어용: 진행 대본(notes)은 절대 조회하지 않는다. (anon은 컬럼 권한도 없음) */
 export async function getSlides(recapId: string): Promise<Slide[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("slides")
-    .select("id, position, content, notes")
-    .eq("recap_id", recapId)
-    .order("position");
+  const { data } = await supabase.from("slides").select("id, position, content").eq("recap_id", recapId).order("position");
   return (data ?? []).flatMap((row) => {
     const parsed = slideContentSchema.safeParse(row.content);
-    return parsed.success ? [{ id: row.id, position: row.position, content: parsed.data, notes: row.notes }] : [];
+    return parsed.success ? [{ id: row.id, position: row.position, content: parsed.data, notes: "" }] : [];
+  });
+}
+
+/** 어드민용: 진행 대본 포함. 어드민 로그인 상태에서만 notes가 반환된다. */
+export async function getSlidesWithNotes(recapId: string): Promise<Slide[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("slides").select("id, position, content, notes").eq("recap_id", recapId).order("position");
+  return (data ?? []).flatMap((row) => {
+    const parsed = slideContentSchema.safeParse(row.content);
+    return parsed.success ? [{ id: row.id, position: row.position, content: parsed.data, notes: row.notes ?? "" }] : [];
   });
 }
 

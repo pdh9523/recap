@@ -26,7 +26,7 @@ export default async function RecapEditor({ params }: PageProps<"/admin/recaps/[
 
       <div className="flex flex-col gap-4">
         {slides.map((s, i) => (
-          <SlideEditor key={`${s.id}:${JSON.stringify(s.content)}`} recapId={id} slide={s} index={i} total={slides.length} />
+          <SlideEditor key={`${s.id}:${JSON.stringify(s.content)}:${s.notes}`} recapId={id} slide={s} index={i} total={slides.length} />
         ))}
         {!slides.length && <p className="text-center text-sm text-zinc-500">슬라이드를 추가하세요</p>}
       </div>

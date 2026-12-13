@@ -30,3 +30,19 @@ export type SlideType = SlideContent["type"];
 
 /** DB 행 → 렌더 가능한 슬라이드 */
 export type Slide = { id: string; position: number; content: SlideContent; notes: string };
+
+/** 큐시트·썸네일용 한 줄 요약 */
+export function slideSummary(c: SlideContent): string {
+  switch (c.type) {
+    case "title":
+      return c.title;
+    case "text":
+      return c.heading || c.body.split("\n")[0];
+    case "image":
+      return c.caption || "사진";
+    case "ranking":
+      return c.label;
+    case "stat":
+      return `${c.label} ${c.value}`;
+  }
+}

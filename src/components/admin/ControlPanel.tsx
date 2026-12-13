@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import type { Command, SessionState, SessionStatus } from "@/lib/schemas/session";
-import type { Slide } from "@/lib/schemas/slide";
+import { slideSummary, type Slide } from "@/lib/schemas/slide";
 import { SlideView } from "@/components/slides/SlideView";
 import { SlideStage } from "@/components/slides/SlideStage";
 
@@ -71,6 +71,7 @@ export function ControlPanel({ initial, slides }: { initial: SessionState; slide
 
   const idx = session.current_slide_index;
   const current = slides[idx];
+  const next = slides[idx + 1];
   const ended = session.status === "ended";
 
   if (ended) {
@@ -89,10 +90,43 @@ export function ControlPanel({ initial, slides }: { initial: SessionState; slide
         <span className="text-zinc-400">접속 {viewers}명 · {STATUS_LABEL[session.status]}</span>
       </header>
 
-      <SlideStage index={idx} className="aspect-[9/14] overflow-hidden rounded-2xl ring-1 ring-zinc-800">
-        {current && <SlideView content={current.content} />}
-      </SlideStage>
-      <p className="text-center text-sm tabular-nums text-zinc-500">{idx + 1} / {slides.length}</p>
+      {/* 큐시트: 지금 슬라이드의 대본 */}
+      <section className="flex min-h-40 flex-col gap-2 rounded-2xl bg-zinc-900 p-4 ring-1 ring-zinc-800">
+        <p className="flex items-center justify-between text-xs text-zinc-500">
+          <span>
+            지금 · {idx + 1}/{slides.length}
+          </span>
+          <span className="max-w-[60%] truncate">{current ? slideSummary(current.content) : ""}</span>
+        </p>
+        {current?.notes ? (
+          <p className="whitespace-pre-line text-lg leading-relaxed">{current.notes}</p>
+        ) : (
+          <p className="text-sm text-zinc-600">이 슬라이드에는 대본이 없습니다</p>
+        )}
+      </section>
+
+      {/* 다음 슬라이드 미리 보기 */}
+      <section className="flex gap-3 rounded-2xl bg-zinc-950 p-3 ring-1 ring-zinc-800">
+        {/* 실제 크기(360×560)로 그린 뒤 축소: 뷰어와 같은 모습의 썸네일 */}
+        <div className="relative h-[140px] w-[90px] shrink-0 overflow-hidden rounded-lg ring-1 ring-zinc-800" aria-label="현재 화면">
+          <SlideStage index={idx} className="absolute left-0 top-0 h-[560px] w-[360px] origin-top-left scale-25">
+            {current && <SlideView content={current.content} />}
+          </SlideStage>
+        </div>
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="text-xs text-zinc-500">다음</p>
+          {next ? (
+            <>
+              <p className="truncate font-medium">
+                {idx + 2}. {slideSummary(next.content)}
+              </p>
+              {next.notes && <p className="mt-1 line-clamp-3 whitespace-pre-line text-zinc-400">{next.notes}</p>}
+            </>
+          ) : (
+            <p className="text-zinc-500">마지막 슬라이드입니다</p>
+          )}
+        </div>
+      </section>
 
       <div className="grid grid-cols-2 gap-2">
         <button disabled={busy || idx === 0} onClick={() => send({ action: "prev" })} className="rounded-xl bg-zinc-900 py-4 text-lg ring-1 ring-zinc-800 disabled:opacity-30 active:bg-zinc-800">← 이전</button>

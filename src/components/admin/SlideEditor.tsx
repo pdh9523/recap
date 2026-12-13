@@ -14,9 +14,10 @@ const input = "min-w-0 rounded-lg bg-zinc-900 px-3 py-2.5 text-sm outline-none r
 
 export function SlideEditor({ recapId, slide, index, total }: { recapId: string; slide: Slide; index: number; total: number }) {
   const [content, setContent] = useState<SlideContent>(slide.content);
+  const [notes, setNotes] = useState(slide.notes);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const dirty = JSON.stringify(content) !== JSON.stringify(slide.content);
+  const dirty = JSON.stringify(content) !== JSON.stringify(slide.content) || notes !== slide.notes;
 
   const set = (patch: Record<string, string>) => setContent((c) => ({ ...c, ...patch }) as SlideContent);
   const run = (fn: () => Promise<unknown>) =>
@@ -38,7 +39,7 @@ export function SlideEditor({ recapId, slide, index, total }: { recapId: string;
     const old = content.type === "image" ? content.path : "";
     const next = { ...content, path } as SlideContent;
     setContent(next);
-    await updateSlide(slide.id, recapId, next);
+    await updateSlide(slide.id, recapId, next, notes);
     if (old) await supabase.storage.from("slide-images").remove([old]);
   }
 
@@ -168,10 +169,15 @@ export function SlideEditor({ recapId, slide, index, total }: { recapId: string;
         )}
       </div>
 
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs text-zinc-500">진행 대본 (큐시트) · 어드민에게만 보입니다</span>
+        <textarea className={`${input} min-h-20`} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="이 슬라이드에서 할 멘트, 큐 사인, 주의사항…" />
+      </label>
+
       {error && <p className="text-sm text-red-400">{error}</p>}
       <button
         disabled={!dirty || pending}
-        onClick={() => run(() => updateSlide(slide.id, recapId, content))}
+        onClick={() => run(() => updateSlide(slide.id, recapId, content, notes))}
         className="rounded-lg bg-white py-2.5 text-sm font-semibold text-black disabled:opacity-30"
       >
         {pending ? "저장 중…" : dirty ? "저장" : "저장됨"}

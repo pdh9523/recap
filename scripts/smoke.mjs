@@ -4,6 +4,13 @@ import { createClient } from "@supabase/supabase-js";
 
 const [email, password] = process.argv.slice(2);
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+// 이 스크립트는 모든 세션을 삭제한다. 로컬 Supabase 외에는 절대 실행하지 않는다.
+const host = new globalThis.URL(URL_ ?? "http://invalid").hostname;
+if (!["127.0.0.1", "localhost"].includes(host)) {
+  console.error(`중단: 로컬이 아닌 Supabase(${host})를 대상으로는 실행하지 않습니다.`);
+  process.exit(1);
+}
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const APP = process.env.APP_URL ?? "http://localhost:3000";
 const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1; } else console.log("ok  :", m); };
@@ -23,7 +30,7 @@ const post = (body, withCookie = true) =>
 await admin.from("sessions").delete().neq("id", "00000000-0000-0000-0000-000000000000");
 const { data: recap } = await user.from("recaps").insert({ title: "smoke" }).select("id").single();
 ok(!!recap, "admin can create recap via RLS");
-await user.from("slides").insert([0, 1, 2].map((i) => ({ recap_id: recap.id, position: i, type: "title", content: { type: "title", title: `SLIDE-${i}` } })));
+await user.from("slides").insert([0, 1, 2].map((i) => ({ recap_id: recap.id, position: i, type: "title", content: { type: "title", title: `SLIDE-${i}` }, notes: `SECRET-NOTE-${i}` })));
 const { data: sess, error: se } = await admin.from("sessions").insert({ recap_id: recap.id }).select().single();
 if (se) throw se;
 
@@ -54,9 +61,20 @@ ok(events.at(-1).current_slide_index === 1, "goto 99 clamped to last (2), prev -
 const w = await anon.from("sessions").update({ current_slide_index: 2 }).eq("id", sess.id).select();
 ok((w.data ?? []).length === 0, "anon cannot update sessions");
 
+// 진행 대본(notes)은 anon에게 노출되면 안 된다
+const leak = await anon.from("slides").select("notes");
+ok(!!leak.error, "anon cannot select slides.notes (column privilege)");
+const star = await anon.from("slides").select("*");
+ok(!!star.error || (star.data ?? []).every((r) => !("notes" in r)), "anon select * does not expose notes");
+const okCols = await anon.from("slides").select("id, position, content");
+ok((okCols.data ?? []).length === 3, "anon can still read non-secret slide columns");
+const adminNotes = await user.from("slides").select("notes").eq("recap_id", recap.id);
+ok((adminNotes.data ?? []).some((r) => r.notes.startsWith("SECRET-NOTE")), "admin can read notes");
+
 // viewer 페이지(SSR)에 현재 슬라이드가 렌더되는지
 const html = await (await fetch(APP + "/")).text();
 ok(html.includes("SLIDE-1"), "viewer page renders current slide");
+ok(!html.includes("SECRET-NOTE"), "viewer page HTML does not contain notes");
 
 await post({ action: "status", status: "ended" });
 await admin.from("sessions").delete().eq("id", sess.id);
