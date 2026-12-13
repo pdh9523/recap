@@ -7,9 +7,10 @@ import { resizeImage } from "@/lib/resize-image";
 import type { Slide, SlideContent } from "@/lib/schemas/slide";
 import { SlideView } from "@/components/slides/SlideView";
 import { SlideStage } from "@/components/slides/SlideStage";
+import { ValueInput } from "@/components/admin/ValueInput";
 
 const TYPE_LABEL = { title: "제목", text: "텍스트", image: "이미지", stat: "통계", ranking: "랭킹" } as const;
-const input = "w-full rounded-lg bg-zinc-900 px-3 py-2.5 text-sm outline-none ring-1 ring-zinc-800 focus:ring-zinc-500";
+const input = "min-w-0 rounded-lg bg-zinc-900 px-3 py-2.5 text-sm outline-none ring-1 ring-zinc-800 focus:ring-zinc-500";
 
 export function SlideEditor({ recapId, slide, index, total }: { recapId: string; slide: Slide; index: number; total: number }) {
   const [content, setContent] = useState<SlideContent>(slide.content);
@@ -92,46 +93,57 @@ export function SlideEditor({ recapId, slide, index, total }: { recapId: string;
         )}
         {content.type === "ranking" && (
           <>
-            <input className={input} value={content.label} onChange={(e) => set({ label: e.target.value })} placeholder="제목 (예: 가장 많이 들은 곡)" />
-            <div className="flex gap-2">
-              <input
-                className={input}
-                inputMode="numeric"
-                value={content.total ?? ""}
-                onChange={(e) => {
-                  const v = e.target.value.replace(/[^\d]/g, "");
-                  setContent({ ...content, total: v === "" ? undefined : Number(v) });
-                }}
-                placeholder="총합 (비우면 숨김)"
-              />
-              <input className={`${input} w-20 shrink-0`} value={content.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="단위" />
+            <input className={input} value={content.label} onChange={(e) => set({ label: e.target.value })} placeholder="제목 (예: 스피드런 TOP 5)" />
+
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-900 p-1 text-sm ring-1 ring-zinc-800">
+              {(["count", "time"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setContent({ ...content, format: f })}
+                  className={`rounded-md py-1.5 ${content.format === f ? "bg-white font-semibold text-black" : "text-zinc-400"}`}
+                >
+                  {f === "count" ? "개수" : "시간"}
+                </button>
+              ))}
             </div>
-            {content.items.map((item, i) => {
-              const update = (patch: Partial<typeof item>) =>
-                setContent({ ...content, items: content.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) });
-              return (
-                <div key={i} className="flex items-center gap-2">
-                  <span className="w-5 shrink-0 text-center text-sm text-zinc-500">{i + 1}</span>
-                  <input className={input} value={item.name} onChange={(e) => update({ name: e.target.value })} placeholder="이름" />
-                  <input
-                    className={`${input} w-24 shrink-0`}
-                    inputMode="numeric"
-                    value={item.value}
-                    onChange={(e) => update({ value: Number(e.target.value.replace(/[^\d]/g, "")) })}
-                    placeholder="값"
-                  />
-                  <button
-                    type="button"
-                    disabled={content.items.length <= 1}
-                    onClick={() => setContent({ ...content, items: content.items.filter((_, k) => k !== i) })}
-                    className="shrink-0 px-1 text-zinc-500 disabled:opacity-30"
-                    aria-label={`${i + 1}위 삭제`}
-                  >
-                    ✕
-                  </button>
-                </div>
-              );
-            })}
+
+            <div className="flex gap-2">
+              <ValueInput
+                key={`total-${content.format}`}
+                className="flex-1"
+                mode={content.format}
+                value={content.total}
+                allowEmpty
+                onChange={(v) => setContent((c) => (c.type === "ranking" ? { ...c, total: v } : c))}
+                placeholder={content.format === "time" ? "총합 (예: 12:30:00)" : "총합 (비우면 숨김)"}
+              />
+              {content.format === "count" && <input className={`${input} w-20 shrink-0`} value={content.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="단위" />}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              {content.items.map((item, i) => {
+                const update = (patch: Partial<typeof item>) =>
+                  setContent((c) => (c.type === "ranking" ? { ...c, items: c.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) } : c));
+                return (
+                  <div key={`${content.format}-${content.items.length}-${i}`} className="grid grid-cols-[1.25rem_minmax(0,1fr)_6.5rem_1.5rem] items-center gap-2">
+                    <span className="text-center text-sm text-zinc-500">{i + 1}</span>
+                    <input className={input} value={item.name} onChange={(e) => update({ name: e.target.value })} placeholder="이름" />
+                    <ValueInput mode={content.format} value={item.value} onChange={(v) => update({ value: v ?? 0 })} placeholder={content.format === "time" ? "m:ss" : "값"} />
+                    <button
+                      type="button"
+                      disabled={content.items.length <= 1}
+                      onClick={() => setContent({ ...content, items: content.items.filter((_, k) => k !== i) })}
+                      className="text-zinc-500 disabled:opacity-30"
+                      aria-label={`${i + 1}위 삭제`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
             <button
               type="button"
               disabled={content.items.length >= 10}
@@ -140,6 +152,11 @@ export function SlideEditor({ recapId, slide, index, total }: { recapId: string;
             >
               + 항목 추가
             </button>
+
+            <label className="flex items-center gap-2 text-sm text-zinc-400">
+              <input type="checkbox" checked={content.showBars} onChange={(e) => setContent({ ...content, showBars: e.target.checked })} />
+              막대 그래프 표시 {content.format === "time" && <span className="text-xs text-zinc-600">(스피드런은 끄는 걸 권장)</span>}
+            </label>
           </>
         )}
         {content.type === "stat" && (

@@ -21,6 +21,8 @@ const DEFAULTS: Record<SlideType, SlideContent> = {
     label: "랭킹 제목",
     total: 1000,
     unit: "개",
+    format: "count",
+    showBars: true,
     items: [
       { name: "1위 항목", value: 300 },
       { name: "2위 항목", value: 250 },

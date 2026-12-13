@@ -1,5 +1,6 @@
 import type { SlideContent } from "@/lib/schemas/slide";
 import { ACCENT, INK_MUTED } from "@/lib/theme";
+import { fmtCount, formatDuration } from "@/lib/format";
 
 const STORAGE_BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/slide-images`;
 
@@ -48,7 +49,9 @@ export function SlideView({ content }: { content: SlideContent }) {
         </div>
       );
     case "ranking": {
-      const fmt = (n: number) => n.toLocaleString("ko-KR");
+      const time = content.format === "time";
+      const fmt = (n: number) => (time ? formatDuration(n) : fmtCount(n));
+      const unit = time ? "" : content.unit;
       const max = Math.max(...content.items.map((i) => i.value), 1);
       return (
         <div className="flex h-full flex-col justify-center gap-6 px-8">
@@ -61,7 +64,7 @@ export function SlideView({ content }: { content: SlideContent }) {
                 <span className="text-[3.75rem] font-black tracking-tight tabular-nums" style={{ color: ACCENT }}>
                   {fmt(content.total)}
                 </span>
-                <span className="text-2xl font-bold">{content.unit}</span>
+                {unit && <span className="text-2xl font-bold">{unit}</span>}
               </p>
             )}
           </div>
@@ -75,12 +78,14 @@ export function SlideView({ content }: { content: SlideContent }) {
                   <span className={`min-w-0 flex-1 truncate break-keep ${i === 0 ? "text-xl font-extrabold" : "text-lg font-semibold"}`}>{item.name}</span>
                   <span className="shrink-0 tabular-nums text-base" style={{ color: i === 0 ? ACCENT : INK_MUTED }}>
                     {fmt(item.value)}
-                    {content.unit}
+                    {unit}
                   </span>
                 </div>
-                <div className="ml-10 h-1.5 overflow-hidden rounded-full bg-black/25">
-                  <div className="h-full rounded-full" style={{ width: `${(item.value / max) * 100}%`, backgroundColor: i === 0 ? ACCENT : "rgba(245,239,230,0.55)" }} />
-                </div>
+                {content.showBars && (
+                  <div className="ml-10 h-1.5 overflow-hidden rounded-full bg-black/25">
+                    <div className="h-full rounded-full" style={{ width: `${(item.value / max) * 100}%`, backgroundColor: i === 0 ? ACCENT : "rgba(245,239,230,0.55)" }} />
+                  </div>
+                )}
               </li>
             ))}
           </ol>

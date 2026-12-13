@@ -13,6 +13,8 @@ export const slideContentSchema = z.discriminatedUnion("type", [
     label: z.string(), // 예: "가장 많이 들은 곡"
     total: z.number().nonnegative().optional(), // 총합 (선택)
     unit: z.string().default("개"),
+    format: z.enum(["count", "time"]).default("count"), // time: 값을 초 단위 시간으로 표시
+    showBars: z.boolean().default(true),
     items: z.array(z.object({ name: z.string(), value: z.number().nonnegative() })).min(1).max(10),
   }),
   z.object({
