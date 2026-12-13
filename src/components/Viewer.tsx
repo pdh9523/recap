@@ -8,6 +8,7 @@ import type { Slide } from "@/lib/schemas/slide";
 import { SlideView, imageUrl } from "@/components/slides/SlideView";
 import { SlideStage } from "@/components/slides/SlideStage";
 import { ACCENT, INK_MUTED, slideColor } from "@/lib/theme";
+import { reportWarning, trackEvent } from "@/lib/telemetry";
 
 const COLUMNS = "id, recap_id, status, current_slide_index, current_step, version";
 
@@ -45,6 +46,7 @@ export function Viewer({ initialSession, slides, title }: { initialSession: Sess
       .subscribe(async (status) => {
         if (status === "SUBSCRIBED") {
           setConn("connected");
+          trackEvent("realtime_connected");
           // 구독 직후 누락 보정: 스냅샷 조회
           const { data } = await supabase
             .from("sessions")
@@ -57,6 +59,7 @@ export function Viewer({ initialSession, slides, title }: { initialSession: Sess
           else if (sessionRef.current) router.refresh();
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           setConn("reconnecting");
+          reportWarning("realtime_disconnected", { status });
         }
       });
 
