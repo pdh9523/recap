@@ -44,9 +44,9 @@ ok(stats.every((s) => s.ok), `${clients}개 클라이언트 구독 완료`);
 const started = Date.now();
 let sent = 0;
 await Promise.all(subs.map(async (c, i) => {
-  const kinds = ["heart", "clap", "laugh", "fire", "wow"];
+  const kinds = ["heart", "clap", "laugh", "fire", "wow", "beef", "wine"];
   for (let t = 0; t < secs * tps; t++) {
-    await c.rpc("add_reactions", { p_counts: { [kinds[(i + t) % 5]]: 1 } });
+    await c.rpc("add_reactions", { p_counts: { [kinds[(i + t) % 7]]: 1 } });
     sent++;
     await new Promise((r) => setTimeout(r, 1000 / tps));
   }
@@ -61,7 +61,7 @@ console.log(`브로드캐스트 전달 합계 ≈ ${(ticks.reduce((a, b) => a + 
 console.log(`tick당 최대 합계 ${Math.max(...stats.map((s) => s.max))}`);
 ok(per <= 1.3, "브로드캐스트는 초당 ~1건으로 고정");
 ok(Math.min(...ticks) >= secs - 2, "모든 클라이언트가 연결을 유지하며 tick을 받음");
-ok(Math.max(...stats.map((s) => s.max)) <= 200 * 5, "tick 합계에 상한 적용");
+ok(Math.max(...stats.map((s) => s.max)) <= 200 * 7, "tick 합계에 상한 적용");
 
 for (const c of subs) await c.removeAllChannels();
 await admin.from("sessions").delete().eq("recap_id", recap.id);
