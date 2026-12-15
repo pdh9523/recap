@@ -12,7 +12,7 @@ const KINDS = [
   { id: "laugh", emoji: "😂" },
   { id: "fire", emoji: "🔥" },
   { id: "wow", emoji: "😮" },
-  { id: "beef", emoji: "🥩" },
+  { id: "beef", emoji: "🍖" },
   { id: "wine", emoji: "🍷" },
 ] as const;
 type Kind = (typeof KINDS)[number]["id"];
