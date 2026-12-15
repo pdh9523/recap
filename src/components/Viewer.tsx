@@ -13,6 +13,9 @@ import { reportWarning, trackEvent } from "@/lib/telemetry";
 
 const COLUMNS = "id, recap_id, status, current_slide_index, current_step, version";
 
+// 반응 기능 스위치: 프로덕션에서는 pg_cron 작업(flush-reactions)을 등록한 뒤 NEXT_PUBLIC_REACTIONS_ENABLED=1 로 켠다
+const REACTIONS_ON = process.env.NEXT_PUBLIC_REACTIONS_ENABLED === "1";
+
 type Conn = "connecting" | "connected" | "reconnecting";
 
 export function Viewer({ initialSession, slides, title }: { initialSession: SessionState | null; slides: Slide[]; title: string }) {
@@ -111,7 +114,7 @@ export function Viewer({ initialSession, slides, title }: { initialSession: Sess
       {session.status === "paused" && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-lg font-medium backdrop-blur-sm">잠시 멈춤</div>
       )}
-      <Reactions enabled={session.status === "live"} />
+      <Reactions enabled={REACTIONS_ON && session.status === "live"} />
       <footer className="flex items-center justify-between px-5 py-3 text-xs" style={{ color: INK_MUTED, opacity: 0.6 }}>
         <span>{conn === "connected" ? `접속 ${count}명` : "연결 중…"}</span>
         <span className="tabular-nums">

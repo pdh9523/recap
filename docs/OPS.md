@@ -40,3 +40,11 @@ Cloudflare 앞단은 **Next 앱(Vercel)만** 보호한다. 실시간(WebSocket)�
 7. **뷰어(`/`)에는 IP 기준 레이트 리밋을 걸지 않는다.** 행사장 와이파이는 같은 IP로 다수가 접속한다.
 8. 로그인(`signInWithPassword`)은 브라우저 → Supabase 직접 호출이라 Cloudflare 규칙으로 막을 수 없다.
    Supabase 대시보드 Authentication → Rate Limits와 신규 가입 비활성화로 대응한다.
+
+## 반응(이모지) 켜기/끄기
+
+프로덕션에서는 기본적으로 꺼져 있다 (cron 작업 해제 + `NEXT_PUBLIC_REACTIONS_ENABLED` 비움).
+
+- 켜기: `npx supabase db query --remote --yes "select cron.schedule('flush-reactions', '1 seconds', 'select public.flush_reactions()')"` 후, Vercel에 `NEXT_PUBLIC_REACTIONS_ENABLED=1` 설정하고 재배포.
+- 끄기: `npx supabase db query --remote --yes "select cron.unschedule('flush-reactions')"` 후 환경변수를 지우고 재배포.
+- cron 작업은 1초마다 계속 도므로, 행사가 없는 기간에는 꺼 두는 것을 권장한다.
