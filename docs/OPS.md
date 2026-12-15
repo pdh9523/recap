@@ -43,7 +43,7 @@ Cloudflare 앞단은 **Next 앱(Vercel)만** 보호한다. 실시간(WebSocket)�
 
 ## 반응(이모지) 켜기/끄기
 
-프로덕션에서는 기본적으로 꺼져 있다 (cron 작업 해제 + `NEXT_PUBLIC_REACTIONS_ENABLED` 비움).
+서버(cron `flush-reactions`)는 프로덕션에서 상시 켜 둔다(2026-12-15, 행사 직전 변수를 없애기 위해). UI는 `NEXT_PUBLIC_REACTIONS_ENABLED=1`(Vercel 환경변수, 빌드 시 반영)일 때만 보인다.
 
 - 켜기: `npx supabase db query --remote --yes "select cron.schedule('flush-reactions', '1 seconds', 'select public.flush_reactions()')"` 후, Vercel에 `NEXT_PUBLIC_REACTIONS_ENABLED=1` 설정하고 재배포.
 - 끄기: `npx supabase db query --remote --yes "select cron.unschedule('flush-reactions')"` 후 환경변수를 지우고 재배포.
