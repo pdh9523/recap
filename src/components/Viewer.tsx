@@ -8,6 +8,7 @@ import type { Slide } from "@/lib/schemas/slide";
 import { SlideView, imageUrl } from "@/components/slides/SlideView";
 import { SlideStage } from "@/components/slides/SlideStage";
 import { ACCENT, INK_MUTED, slideColor } from "@/lib/theme";
+import { Reactions } from "@/components/Reactions";
 import { reportWarning, trackEvent } from "@/lib/telemetry";
 
 const COLUMNS = "id, recap_id, status, current_slide_index, current_step, version";
@@ -110,6 +111,7 @@ export function Viewer({ initialSession, slides, title }: { initialSession: Sess
       {session.status === "paused" && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-lg font-medium backdrop-blur-sm">잠시 멈춤</div>
       )}
+      <Reactions enabled={session.status === "live"} />
       <footer className="flex items-center justify-between px-5 py-3 text-xs" style={{ color: INK_MUTED, opacity: 0.6 }}>
         <span>{conn === "connected" ? `접속 ${count}명` : "연결 중…"}</span>
         <span className="tabular-nums">
