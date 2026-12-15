@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminUser } from "@/lib/auth";
 import { getSlidesWithNotes } from "@/lib/data";
 import type { SessionState } from "@/lib/schemas/session";
 import { ControlPanel } from "@/components/admin/ControlPanel";
@@ -23,6 +24,7 @@ export default async function LivePage() {
     );
   }
   const session = data as SessionState;
-  const slides = await getSlidesWithNotes(session.recap_id);
-  return <ControlPanel key={session.id} initial={session} slides={slides} />;
+  const [slides, user] = await Promise.all([getSlidesWithNotes(session.recap_id), getAdminUser()]);
+  const me = user?.email?.split("@")[0] ?? "어드민";
+  return <ControlPanel key={session.id} initial={session} slides={slides} me={me} />;
 }

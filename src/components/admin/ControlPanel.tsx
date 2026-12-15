@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/browser";
 import type { Command, SessionState, SessionStatus } from "@/lib/schemas/session";
 import { slideSummary, type Slide } from "@/lib/schemas/slide";
@@ -11,17 +12,24 @@ import { SlideStage } from "@/components/slides/SlideStage";
 
 const STATUS_LABEL: Record<SessionStatus, string> = { waiting: "대기 중", live: "상영 중", paused: "일시정지", ended: "종료" };
 
-export function ControlPanel({ initial, slides }: { initial: SessionState; slides: Slide[] }) {
+export function ControlPanel({ initial, slides, me }: { initial: SessionState; slides: Slide[]; me: string }) {
   const router = useRouter();
   const [session, setSession] = useState(initial);
   const [viewers, setViewers] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [peers, setPeers] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+  const coRef = useRef<RealtimeChannel | null>(null);
   const versionRef = useRef(initial.version);
+
+  const indexRef = useRef(initial.current_slide_index);
 
   const apply = useCallback((next: SessionState) => {
     if (next.version >= versionRef.current) {
       versionRef.current = next.version;
+      indexRef.current = next.current_slide_index;
       setSession(next);
     }
   }, []);
@@ -31,32 +39,77 @@ export function ControlPanel({ initial, slides }: { initial: SessionState; slide
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch("/api/session/command", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cmd) });
+        const body = cmd.action === "next" || cmd.action === "prev" ? { ...cmd, from: indexRef.current } : cmd;
+        const res = await fetch("/api/session/command", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
         if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "요청 실패");
-        apply(await res.json());
+        const next = (await res.json()) as SessionState;
+        apply(next);
+        // 공동 진행자에게 누가 무엇을 했는지 알린다 (상태 자체는 DB 구독으로 동기화)
+        coRef.current?.send({ type: "broadcast", event: "acted", payload: { who: me, action: cmd.action, index: next.current_slide_index, status: next.status } });
       } catch (e) {
         setError(e instanceof Error ? e.message : "요청 실패");
       } finally {
         setBusy(false);
       }
     },
-    [apply],
+    [apply, me],
   );
 
-  // 접속자 수(Presence, 관찰만) + 상태 변경 구독
+  // 접속자 수(Presence, 관찰만) + 상태 변경 구독 + 공동 진행자 동기화
   useEffect(() => {
     const supabase = createClient();
     const presence = supabase.channel("viewers");
     presence.on("presence", { event: "sync" }, () => setViewers(Object.keys(presence.presenceState()).length)).subscribe();
+
+    // 구독 직후/재연결 시 누락된 변경을 스냅샷으로 보정
+    const snapshot = async () => {
+      const { data } = await supabase.from("sessions").select("id, recap_id, status, current_slide_index, current_step, version").eq("id", initial.id).maybeSingle();
+      if (data) apply(data as SessionState);
+    };
     const sync = supabase
       .channel("admin-sessions")
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "sessions", filter: `id=eq.${initial.id}` }, (p) => apply(p.new as SessionState))
-      .subscribe();
+      .subscribe((status) => {
+        setLive(status === "SUBSCRIBED");
+        if (status === "SUBSCRIBED") void snapshot();
+      });
+
+    // 모바일에서 화면이 잠기거나 백그라운드였다 돌아오면 소켓이 조용히 죽어 있을 수 있으므로 복귀 시 스냅샷을 다시 받는다
+    const onWake = () => {
+      if (document.visibilityState === "visible") void snapshot();
+    };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("online", onWake);
+    window.addEventListener("pageshow", onWake);
+
+    // 어드민끼리의 Presence + 누가 조작했는지 알림
+    const key = `${me}-${crypto.randomUUID().slice(0, 6)}`;
+    const co = supabase.channel("admins", { config: { presence: { key }, broadcast: { self: false } } });
+    coRef.current = co;
+    let timer: ReturnType<typeof setTimeout>;
+    co.on("presence", { event: "sync" }, () => setPeers(Object.keys(co.presenceState()).filter((k) => k !== key).map((k) => k.replace(/-[0-9a-f]{6}$/, ""))))
+      .on("broadcast", { event: "acted" }, ({ payload }) => {
+        const p = payload as { who: string; action: string; index: number; status: SessionStatus };
+        const what = p.action === "status" ? STATUS_LABEL[p.status] : `${p.index + 1}번 슬라이드`;
+        setNotice(`${p.who}: ${what}`);
+        clearTimeout(timer);
+        timer = setTimeout(() => setNotice(null), 3000);
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") await co.track({ at: Date.now() });
+      });
+
     return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("online", onWake);
+      window.removeEventListener("pageshow", onWake);
+      coRef.current = null;
       supabase.removeChannel(presence);
       supabase.removeChannel(sync);
+      supabase.removeChannel(co);
     };
-  }, [initial.id, apply]);
+  }, [initial.id, apply, me]);
 
   // 키보드 단축키
   useEffect(() => {
@@ -87,8 +140,16 @@ export function ControlPanel({ initial, slides }: { initial: SessionState; slide
     <main className="flex flex-1 flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <header className="flex items-center justify-between text-sm">
         <Link href="/admin" className="text-zinc-500">← 목록</Link>
-        <span className="text-zinc-400">접속 {viewers}명 · {STATUS_LABEL[session.status]}</span>
+        <span className="text-zinc-400">
+          {!live && <span className="text-amber-400">재연결 중… · </span>}
+          접속 {viewers}명 · {STATUS_LABEL[session.status]}
+        </span>
       </header>
+
+      <p data-testid="co-admins" className="-mt-2 text-xs text-zinc-500">
+        {peers.length ? `함께 진행 중: ${peers.join(", ")}` : "혼자 접속 중"}
+        {notice && <span data-testid="co-notice" className="ml-2 text-emerald-400">{notice}</span>}
+      </p>
 
       {/* 큐시트: 지금 슬라이드의 대본 */}
       <section className="flex min-h-40 flex-col gap-2 rounded-2xl bg-zinc-900 p-4 ring-1 ring-zinc-800">

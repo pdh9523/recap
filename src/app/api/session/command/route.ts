@@ -26,6 +26,12 @@ export async function POST(request: Request) {
   const patch = buildPatch(parsed.data, session as Row, last);
   if ("error" in patch) return NextResponse.json({ error: patch.error }, { status: 409 });
 
+  // 공동 진행: 같은 슬라이드로의 중복 이동(두 어드민이 동시에 "다음")은 상태를 또 올리지 않는다
+  if (isNoopMove(parsed.data, patch, session as Row)) {
+    const { data: cur } = await db.from("sessions").select("id, recap_id, status, current_slide_index, current_step, version").eq("id", session.id).single();
+    return NextResponse.json(cur);
+  }
+
   const { data, error } = await db
     .from("sessions")
     .update(patch)
@@ -38,11 +44,13 @@ export async function POST(request: Request) {
 
 function buildPatch(cmd: Command, s: Row, last: number): Record<string, unknown> {
   const clamp = (n: number) => Math.min(Math.max(n, 0), last);
+  const moveTo = (index: number) => ({ current_slide_index: index, current_step: 0 });
   switch (cmd.action) {
     case "next":
-      return { current_slide_index: clamp(s.current_slide_index + 1), current_step: 0 };
+      // 오래된 화면에서 온 요청이 진행을 되돌리지 않도록, 현재 위치보다 뒤로 가는 목표는 무시(no-op)한다
+      return moveTo(Math.max(clamp((cmd.from ?? s.current_slide_index) + 1), s.current_slide_index));
     case "prev":
-      return { current_slide_index: clamp(s.current_slide_index - 1), current_step: 0 };
+      return moveTo(Math.min(clamp((cmd.from ?? s.current_slide_index) - 1), s.current_slide_index));
     case "goto":
       return { current_slide_index: clamp(cmd.slideIndex), current_step: cmd.step ?? 0 };
     case "status": {
@@ -52,4 +60,8 @@ function buildPatch(cmd: Command, s: Row, last: number): Record<string, unknown>
       return patch;
     }
   }
+}
+
+function isNoopMove(cmd: Command, patch: Record<string, unknown>, s: Row) {
+  return (cmd.action === "next" || cmd.action === "prev") && patch.current_slide_index === s.current_slide_index;
 }
